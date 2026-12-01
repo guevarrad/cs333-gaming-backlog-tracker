@@ -14,6 +14,8 @@ function App() {
   const [form, setForm] = useState({ ...emptyForm });
   const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
 
   async function loadGames() {
     try {
@@ -99,7 +101,16 @@ function App() {
       setError(err.message);
     }
   }
+const filteredGames = games.filter((game) => {
+  const matchesSearch = game.title
+    .toLowerCase()
+    .includes(search.toLowerCase().trim());
 
+  const matchesStatus =
+    statusFilter === "All" || game.status === statusFilter;
+
+  return matchesSearch && matchesStatus;
+});
   return (
     <main className="container">
       <header>
@@ -167,8 +178,29 @@ function App() {
       <section>
         <h2>My Game Collection</h2>
 
+  <div className="filter-bar">
+    <input
+      type="text"
+      placeholder="Search games..."
+      value={search}
+      onChange={(e) => setSearch(e.target.value)}
+    />
+
+    <select
+      value={statusFilter}
+      onChange={(e) => setStatusFilter(e.target.value)}
+    >
+      <option value="All">All Games</option>
+      <option value="Not Started">Not Started</option>
+      <option value="Playing">Playing</option>
+      <option value="Completed">Completed</option>
+    </select>
+  </div>
+  {filteredGames.length === 0 && (
+  <p>No matching games found.</p>
+)}
         <div className="game-grid">
-          {games.map((game) => (
+          {filteredGames.map((game) => (
             <article className="game-card" key={game._id}>
               <h3>{game.title}</h3>
               <p>Platform: {game.platform}</p>

@@ -1,26 +1,65 @@
+/* Main layout */
+#root {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
 
+.container {
+  width: min(100%, 1160px);
+  margin: 0 auto;
+  padding: 36px 24px 72px;
+  color: #f4f4f5;
+}
+
+.container header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.container header h1 {
+  margin: 0 0 12px;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.15;
+  color: #fafafa;
+}
+
+.container header p {
+  margin: 0;
+  color: #a1a1aa;
+}
+
+.container section > h2 {
+  text-align: center;
+  margin: 0 0 16px;
+}
+
+/* Add / edit form */
 .game-form {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  width: 100%;
   max-width: 450px;
-  margin: 20px auto 40px;
+  margin: 20px auto 48px;
 }
 
 .game-form input,
 .game-form select {
+  width: 100%;
   padding: 12px;
   border: 1px solid #52525b;
   border-radius: 8px;
   background: #27272a;
-  color: white;
+  color: #fff;
   font-size: 16px;
 }
 
 .game-form button {
   padding: 12px;
   background: #7c3aed;
-  color: white;
+  color: #fff;
   border: none;
   border-radius: 8px;
   font-size: 16px;
@@ -31,22 +70,164 @@
   background: #6d28d9;
 }
 
+/* Collection toolbar */
+.collection-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.collection-heading h2 {
+  margin: 0;
+}
+
+.game-count {
+  color: #a1a1aa;
+  font-size: 14px;
+}
+
+.filter-bar {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 25px;
+  flex-wrap: wrap;
+}
+
+.filter-bar input,
+.filter-bar select {
+  padding: 12px;
+  border: 1px solid #52525b;
+  border-radius: 8px;
+  background: #27272a;
+  color: #fff;
+  font-size: 16px;
+}
+
+.filter-bar input {
+  flex: 1;
+  min-width: 200px;
+}
+
+.filter-bar select {
+  min-width: 170px;
+}
+
+.game-form input:focus-visible,
+.game-form select:focus-visible,
+.game-form button:focus-visible,
+.filter-bar input:focus-visible,
+.filter-bar select:focus-visible,
+.game-actions button:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 2px;
+}
+
+.empty-state {
+  padding: 32px 18px;
+  border: 1px dashed #52525b;
+  border-radius: 12px;
+  text-align: center;
+  color: #a1a1aa;
+}
+
+/* Responsive game card grid */
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 24px;
+  margin-top: 24px;
+  text-align: left;
+}
+
+.game-card {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  min-height: 220px;
+  padding: 24px;
+  background: #27272a;
+  border: 1px solid #3f3f46;
+  border-radius: 14px;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.game-card:hover {
+  transform: translateY(-4px);
+  border-color: #8b5cf6;
+}
+
+.game-card-content {
+  min-width: 0;
+}
+
+.game-card h3 {
+  margin: 0 0 12px;
+  font-size: 22px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  color: #c4b5fd;
+}
+
+.game-details {
+  margin: 0 0 18px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #a1a1aa;
+  overflow-wrap: anywhere;
+}
+
+/* Completion-status labels */
+.status-badge {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.status-badge.playing {
+  background: #312e81;
+  color: #c7d2fe;
+}
+
+.status-badge.completed {
+  background: #14532d;
+  color: #bbf7d0;
+}
+
+.status-badge.not-started {
+  background: #3f3f46;
+  color: #e4e4e7;
+}
+
+/* Buttons stay inside the card and aligned at its bottom */
 .game-actions {
   display: flex;
   gap: 10px;
-  margin-top: 20px;
+  margin-top: auto;
 }
 
 .game-actions button {
-  padding: 10px 18px;
+  flex: 1;
+  min-width: 0;
+  padding: 11px 14px;
   border: none;
   border-radius: 8px;
-  background: #7c3aed;
-  color: white;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.game-actions button:hover {
+.game-actions .edit-button {
+  background: #7c3aed;
+}
+
+.game-actions .edit-button:hover {
   background: #6d28d9;
 }
 
@@ -56,4 +237,31 @@
 
 .game-actions .delete-button:hover {
   background: #b91c1c;
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding: 24px 16px 48px;
+  }
+
+  .collection-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .filter-bar input,
+  .filter-bar select {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-card {
+    transition: none;
+  }
+
+  .game-card:hover {
+    transform: none;
+  }
 }
