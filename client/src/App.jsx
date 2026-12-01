@@ -16,6 +16,25 @@ function App() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [formOpen, setFormOpen] = useState(false);
+  const [theme, setTheme] = useState(() => {
+    try {
+      return window.localStorage.getItem("gaming-catalog-theme") === "dark"
+        ? "dark"
+        : "light";
+    } catch {
+      return "light";
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem("gaming-catalog-theme", theme);
+    } catch {
+      // Continue working if the browser blocks local storage.
+    }
+  }, [theme]);
 
   async function loadGames() {
     try {
@@ -58,6 +77,7 @@ function App() {
 
       setForm({ ...emptyForm });
       setEditingId(null);
+      setFormOpen(false);
       await loadGames();
     } catch (err) {
       setError(err.message);
@@ -66,13 +86,17 @@ function App() {
 
   function editGame(game) {
     setEditingId(game._id);
+    setFormOpen(true);
     setForm({
       title: game.title,
       platform: game.platform,
       genre: game.genre || "",
       status: game.status,
     });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    document.getElementById("game-form-section")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
   }
 
   async function deleteGame(id) {
@@ -94,6 +118,7 @@ function App() {
       if (editingId === id) {
         setEditingId(null);
         setForm({ ...emptyForm });
+        setFormOpen(false);
       }
 
       await loadGames();
@@ -101,6 +126,21 @@ function App() {
       setError(err.message);
     }
   }
+
+  function closeGameForm() {
+    setFormOpen(false);
+    setEditingId(null);
+    setForm({ ...emptyForm });
+  }
+
+  function toggleGameForm() {
+    if (formOpen) {
+      closeGameForm();
+    } else {
+      setFormOpen(true);
+    }
+  }
+
   const filteredGames = games.filter((game) => {
     const matchesSearch = game.title
       .toLowerCase()
@@ -120,6 +160,16 @@ function App() {
 
   return (
     <main className="container">
+      <div className="top-controls">
+        <button
+          type="button"
+          className="theme-toggle"
+          aria-pressed={theme === "dark"}
+          onClick={() => setTheme((current) => current === "light" ? "dark" : "light")}
+        >
+          {theme === "light" ? "Dark Mode" : "Light Mode"}
+        </button>
+      </div>
       <header>
         <h1>Gaming Catalog Tracker</h1>
         <p>Manage your gaming backlog in one place.</p>
@@ -147,59 +197,80 @@ function App() {
         </div>
       </section>
 
-      <section>
-        <h2>{editingId ? "Edit Game" : "Add New Game"}</h2>
+      <section className="game-form-section" id="game-form-section">
+        <button
+          type="button"
+          className="form-toggle"
+          aria-expanded={formOpen}
+          aria-controls="game-form-panel"
+          onClick={toggleGameForm}
+        >
+          <span className="form-toggle-label">
+            <strong>{editingId ? "Edit Game" : "Add New Game"}</strong>
+            <small>{formOpen ? "Click to close the form" : "Click to open the game form"}</small>
+          </span>
+          <span className={`form-chevron ${formOpen ? "is-open" : ""}`} aria-hidden="true" />
+        </button>
 
-        <form onSubmit={handleSubmit} className="game-form">
-          <input
-            name="title"
-            placeholder="Game title"
-            value={form.title}
-            onChange={handleChange}
-            required
-          />
+        {formOpen && (
+          <div className="form-panel" id="game-form-panel">
+            <form onSubmit={handleSubmit} className="game-form">
+              <label className="form-field">
+                <span>Game title</span>
+                <input
+                  name="title"
+                  placeholder="Game title"
+                  value={form.title}
+                  onChange={handleChange}
+                  required
+                />
+              </label>
 
-          <input
-            name="platform"
-            placeholder="Platform"
-            value={form.platform}
-            onChange={handleChange}
-            required
-          />
+              <label className="form-field">
+                <span>Platform</span>
+                <input
+                  name="platform"
+                  placeholder="PC, PS5, Xbox..."
+                  value={form.platform}
+                  onChange={handleChange}
+                  required
+                />
+              </label>
 
-          <input
-            name="genre"
-            placeholder="Genre"
-            value={form.genre}
-            onChange={handleChange}
-          />
+              <label className="form-field">
+                <span>Genre</span>
+                <input
+                  name="genre"
+                  placeholder="RPG, Action..."
+                  value={form.genre}
+                  onChange={handleChange}
+                />
+              </label>
 
-          <select
-            name="status"
-            value={form.status}
-            onChange={handleChange}
-          >
-            <option value="Not Started">Not Started</option>
-            <option value="Playing">Playing</option>
-            <option value="Completed">Completed</option>
-          </select>
+              <label className="form-field">
+                <span>Status</span>
+                <select
+                  name="status"
+                  value={form.status}
+                  onChange={handleChange}
+                >
+                  <option value="Not Started">Not Started</option>
+                  <option value="Playing">Playing</option>
+                  <option value="Completed">Completed</option>
+                </select>
+              </label>
 
-          <button type="submit">
-            {editingId ? "Save Changes" : "Add Game"}
-          </button>
-
-          {editingId && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditingId(null);
-                setForm({ ...emptyForm });
-              }}
-            >
-              Cancel
-            </button>
-          )}
-        </form>
+              <div className="form-buttons">
+                <button type="submit">
+                  {editingId ? "Save Changes" : "Add Game"}
+                </button>
+                <button type="button" onClick={closeGameForm}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
       </section>
 
       {error && <p className="error">{error}</p>}

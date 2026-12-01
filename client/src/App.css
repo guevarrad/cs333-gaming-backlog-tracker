@@ -1,135 +1,286 @@
-/* Main layout */
+/* Gaming Catalog Tracker — electric blue, with a persistent dark mode.
+   Works with the existing Vite index.css; no other CSS file is required. */
+:root {
+  color-scheme: light;
+  --page-background: linear-gradient(155deg, #def2ff 0%, #f7fcff 42%, #e9f6ff 100%);
+  --ink: #091423;
+  --muted: #51677d;
+  --surface: #ffffff;
+  --surface-alt: #f3faff;
+  --line: #c8e6fa;
+  --field-bg: #ffffff;
+  --field-border: #b8dcf5;
+  --placeholder: #6c8298;
+  --blue: #075ff0;
+  --blue-hover: #004bc4;
+  --cyan: #00c2ff;
+  --black-accent: #091423;
+  --black-accent-hover: #273a53;
+  --shadow: 0 12px 30px rgba(15, 74, 125, 0.09);
+  --shadow-hover: 0 16px 34px rgba(0, 105, 210, 0.16);
+  --playing-bg: #dceeff;
+  --playing-border: #a5d4ff;
+  --playing-ink: #0349b3;
+  --completed-bg: #d4faff;
+  --completed-border: #8fe4f0;
+  --completed-ink: #00546c;
+  --not-started-bg: #edf1f6;
+  --not-started-border: #ccd4df;
+  --not-started-ink: #26364b;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page-background: linear-gradient(155deg, #060e1b 0%, #0b1b30 50%, #0b2742 100%);
+  --ink: #eaf6ff;
+  --muted: #a7bfd8;
+  --surface: #10243a;
+  --surface-alt: #142d48;
+  --line: #254c70;
+  --field-bg: #091b30;
+  --field-border: #38618a;
+  --placeholder: #9bb2ca;
+  --blue: #0879f7;
+  --blue-hover: #0064cf;
+  --cyan: #39caff;
+  --black-accent: #030910;
+  --black-accent-hover: #213449;
+  --shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  --shadow-hover: 0 16px 34px rgba(0, 0, 0, 0.38);
+  --playing-bg: #133b65;
+  --playing-border: #26649c;
+  --playing-ink: #b4dbff;
+  --completed-bg: #0e3645;
+  --completed-border: #26748a;
+  --completed-ink: #b0f4ff;
+  --not-started-bg: #25374d;
+  --not-started-border: #3b5470;
+  --not-started-ink: #d7e7f5;
+}
+
+* { box-sizing: border-box; }
+html { min-height: 100%; }
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100svh;
+  background: var(--page-background);
+  color: var(--ink);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Overrides the Vite starter page's fixed width / centered root styles. */
 #root {
   width: 100%;
   max-width: none;
-  margin: 0;
+  min-height: 100svh;
   padding: 0;
+  margin: 0;
+  border: 0;
+  text-align: left;
 }
 
 .container {
   width: min(100%, 1160px);
   margin: 0 auto;
-  padding: 36px 24px 72px;
-  color: #f4f4f5;
+  padding: 20px 24px 76px;
+  color: var(--ink);
 }
+
+.top-controls {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+
+.theme-toggle {
+  padding: 10px 17px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.theme-toggle:hover { border-color: var(--cyan); }
 
 .container header {
   text-align: center;
-  margin-bottom: 40px;
+  margin-bottom: 42px;
 }
-
+.container header::before {
+  content: "";
+  display: block;
+  width: 82px;
+  height: 6px;
+  margin: 0 auto 20px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #075ff0, #00c2ff);
+}
 .container header h1 {
   margin: 0 0 12px;
+  color: var(--ink);
   font-size: clamp(2rem, 4vw, 3rem);
-  line-height: 1.15;
-  color: #fafafa;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
 }
-
 .container header p {
   margin: 0;
-  color: #a1a1aa;
+  color: var(--muted);
+  font-size: 1rem;
 }
 
+.container h2 {
+  color: var(--ink);
+  font-weight: 750;
+}
 .container section > h2 {
+  margin: 0 0 18px;
   text-align: center;
-  margin: 0 0 16px;
 }
 
 /* Collection statistics */
-.statistics-section {
-  margin-bottom: 42px;
-}
-
+.statistics-section { margin-bottom: 36px; }
 .container .statistics-section > h2 {
-  text-align: left;
   margin: 0 0 18px;
-  color: #fafafa;
+  text-align: left;
 }
-
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
-
 .stat-card {
   min-width: 0;
-  padding: 22px;
-  background: #27272a;
-  border: 1px solid #3f3f46;
-  border-top: 3px solid var(--stat-accent);
-  border-radius: 12px;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--stat-accent);
+  border-radius: 16px;
   text-align: left;
+  box-shadow: var(--shadow);
 }
-
-.stat-total { --stat-accent: #a78bfa; }
-.stat-playing { --stat-accent: #60a5fa; }
-.stat-completed { --stat-accent: #4ade80; }
-.stat-not-started { --stat-accent: #fbbf24; }
-
+.stat-total { --stat-accent: #075ff0; }
+.stat-playing { --stat-accent: #00adf5; }
+.stat-completed { --stat-accent: #111d31; }
+.stat-not-started { --stat-accent: #69cfff; }
+:root[data-theme="dark"] .stat-completed { --stat-accent: #d0e8ff; }
 .stat-label {
-  margin: 0 0 14px;
-  color: #d4d4d8;
+  margin: 0 0 15px;
+  color: var(--muted);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 650;
 }
-
 .stat-value {
   margin: 0;
-  color: #fafafa;
+  color: var(--ink);
   font-size: clamp(2rem, 3.5vw, 2.8rem);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1;
 }
 
-@media (max-width: 850px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+/* Collapsible Add / Edit Game panel */
+.game-form-section {
+  max-width: 720px;
+  margin: 0 auto 48px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  scroll-margin-top: 24px;
 }
-
-@media (max-width: 480px) {
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
+.form-toggle {
+  width: 100%;
+  min-height: 76px;
+  padding: 18px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  background: var(--surface);
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-
-/* Add / edit form */
+.form-toggle:hover { background: var(--surface-alt); }
+.form-toggle-label { display: flex; flex-direction: column; gap: 4px; }
+.form-toggle-label strong { font-size: 1.15rem; font-weight: 800; }
+.form-toggle-label small { font-size: 0.8rem; color: var(--muted); }
+.form-chevron {
+  flex-shrink: 0;
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin: -6px 4px 0 0;
+  border-right: 3px solid var(--blue);
+  border-bottom: 3px solid var(--blue);
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+}
+.form-chevron.is-open { transform: rotate(225deg); margin-top: 6px; }
+.form-panel {
+  border-top: 1px solid var(--line);
+  padding: 20px 24px 28px;
+  background: var(--surface-alt);
+}
 .game-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   width: 100%;
-  max-width: 450px;
-  margin: 20px auto 48px;
+  max-width: 500px;
+  margin: 0 auto;
 }
-
+.form-field { display: flex; flex-direction: column; gap: 7px; }
+.form-field span { font-weight: 650; font-size: 14px; color: var(--ink); }
 .game-form input,
-.game-form select {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid #52525b;
-  border-radius: 8px;
-  background: #27272a;
-  color: #fff;
+.game-form select,
+.filter-bar input,
+.filter-bar select {
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--field-border);
+  border-radius: 10px;
+  background: var(--field-bg);
+  color: var(--ink);
+  font: inherit;
   font-size: 16px;
 }
-
-.game-form button {
-  padding: 12px;
-  background: #7c3aed;
+.game-form input,
+.game-form select { width: 100%; }
+.game-form input::placeholder,
+.filter-bar input::placeholder { color: var(--placeholder); opacity: 1; }
+.form-buttons { display: flex; gap: 12px; margin-top: 4px; }
+.form-buttons button {
+  flex: 1;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid var(--blue);
+  border-radius: 10px;
+  background: var(--blue);
   color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-size: 16px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 750;
   cursor: pointer;
+  transition: background-color 0.18s, transform 0.18s;
 }
-
-.game-form button:hover {
-  background: #6d28d9;
+.form-buttons button:hover { background: var(--blue-hover); }
+.form-buttons button:active { transform: translateY(1px); }
+.form-buttons button[type="button"] {
+  background: var(--black-accent);
+  border-color: var(--black-accent);
 }
+.form-buttons button[type="button"]:hover { background: var(--black-accent-hover); }
 
-/* Collection toolbar */
+/* Search / filter toolbar */
 .collection-heading {
   display: flex;
   align-items: baseline;
@@ -138,69 +289,55 @@
   gap: 10px;
   margin-bottom: 20px;
 }
-
-.collection-heading h2 {
-  margin: 0;
-}
-
-.game-count {
-  color: #a1a1aa;
-  font-size: 14px;
-}
-
+.collection-heading h2 { margin: 0; }
+.game-count { color: var(--muted); font-size: 14px; font-weight: 600; }
 .filter-bar {
   display: flex;
-  gap: 15px;
+  gap: 14px;
   margin-bottom: 25px;
   flex-wrap: wrap;
 }
-
-.filter-bar input,
-.filter-bar select {
-  padding: 12px;
-  border: 1px solid #52525b;
-  border-radius: 8px;
-  background: #27272a;
-  color: #fff;
-  font-size: 16px;
-}
-
-.filter-bar input {
-  flex: 1;
-  min-width: 200px;
-}
-
-.filter-bar select {
-  min-width: 170px;
-}
-
+.filter-bar input { flex: 1; min-width: 200px; }
+.filter-bar select { min-width: 175px; }
+.theme-toggle:focus-visible,
+.form-toggle:focus-visible,
 .game-form input:focus-visible,
 .game-form select:focus-visible,
-.game-form button:focus-visible,
+.form-buttons button:focus-visible,
 .filter-bar input:focus-visible,
 .filter-bar select:focus-visible,
 .game-actions button:focus-visible {
-  outline: 2px solid #a78bfa;
-  outline-offset: 2px;
+  outline: 3px solid var(--cyan);
+  outline-offset: 3px;
 }
-
+.error {
+  margin: 14px auto;
+  max-width: 600px;
+  padding: 12px 16px;
+  border: 1px solid #f3a6a6;
+  border-radius: 10px;
+  background: #fff3f3;
+  color: #991b1b;
+  text-align: center;
+}
+:root[data-theme="dark"] .error { background: #3f1c26; color: #ffd0d0; border-color: #a65865; }
 .empty-state {
   padding: 32px 18px;
-  border: 1px dashed #52525b;
+  border: 1px dashed var(--field-border);
   border-radius: 12px;
+  background: var(--surface-alt);
   text-align: center;
-  color: #a1a1aa;
+  color: var(--muted);
 }
 
 /* Responsive game card grid */
 .game-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 24px;
+  gap: 22px;
   margin-top: 24px;
   text-align: left;
 }
-
 .game-card {
   display: flex;
   flex-direction: column;
@@ -208,119 +345,93 @@
   min-width: 0;
   min-height: 220px;
   padding: 24px;
-  background: #27272a;
-  border: 1px solid #3f3f46;
-  border-radius: 14px;
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
-
 .game-card:hover {
   transform: translateY(-4px);
-  border-color: #8b5cf6;
+  border-color: var(--cyan);
+  box-shadow: var(--shadow-hover);
 }
-
-.game-card-content {
-  min-width: 0;
-}
-
+.game-card-content { min-width: 0; }
 .game-card h3 {
   margin: 0 0 12px;
+  color: var(--blue);
   font-size: 22px;
+  font-weight: 800;
   line-height: 1.25;
   overflow-wrap: anywhere;
-  color: #c4b5fd;
 }
-
+:root[data-theme="dark"] .game-card h3 { color: #6fc7ff; }
 .game-details {
   margin: 0 0 18px;
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.5;
-  color: #a1a1aa;
   overflow-wrap: anywhere;
 }
-
-/* Completion-status labels */
 .status-badge {
   display: inline-block;
   padding: 6px 12px;
+  border: 1px solid transparent;
   border-radius: 999px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
 }
-
 .status-badge.playing {
-  background: #312e81;
-  color: #c7d2fe;
+  background: var(--playing-bg);
+  border-color: var(--playing-border);
+  color: var(--playing-ink);
 }
-
 .status-badge.completed {
-  background: #14532d;
-  color: #bbf7d0;
+  background: var(--completed-bg);
+  border-color: var(--completed-border);
+  color: var(--completed-ink);
 }
-
 .status-badge.not-started {
-  background: #3f3f46;
-  color: #e4e4e7;
+  background: var(--not-started-bg);
+  border-color: var(--not-started-border);
+  color: var(--not-started-ink);
 }
-
-/* Buttons stay inside the card and aligned at its bottom */
-.game-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: auto;
-}
-
+.game-actions { display: flex; gap: 10px; margin-top: auto; }
 .game-actions button {
   flex: 1;
   min-width: 0;
   padding: 11px 14px;
-  border: none;
-  border-radius: 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
   color: #fff;
+  font: inherit;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
+  transition: background-color 0.18s, transform 0.18s;
 }
+.game-actions button:active { transform: translateY(1px); }
+.game-actions .edit-button { background: var(--blue); }
+.game-actions .edit-button:hover { background: var(--blue-hover); }
+.game-actions .delete-button { background: var(--black-accent); }
+.game-actions .delete-button:hover { background: var(--black-accent-hover); }
 
-.game-actions .edit-button {
-  background: #7c3aed;
+@media (max-width: 850px) {
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
-.game-actions .edit-button:hover {
-  background: #6d28d9;
-}
-
-.game-actions .delete-button {
-  background: #dc2626;
-}
-
-.game-actions .delete-button:hover {
-  background: #b91c1c;
-}
-
 @media (max-width: 600px) {
-  .container {
-    padding: 24px 16px 48px;
-  }
-
-  .collection-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
+  .container { padding: 18px 16px 48px; }
+  .collection-heading { align-items: flex-start; flex-direction: column; }
   .filter-bar input,
-  .filter-bar select {
-    flex: 1 1 100%;
-    width: 100%;
-  }
+  .filter-bar select { flex: 1 1 100%; width: 100%; }
+  .form-toggle { padding: 16px 18px; }
+  .form-panel { padding: 18px; }
 }
-
+@media (max-width: 480px) {
+  .stats-grid { grid-template-columns: 1fr; }
+  .form-buttons { flex-direction: column; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .game-card {
-    transition: none;
-  }
-
-  .game-card:hover {
-    transform: none;
-  }
+  *, *::before, *::after { transition: none !important; }
+  .game-card:hover { transform: none; }
 }
