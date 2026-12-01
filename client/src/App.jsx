@@ -101,22 +101,51 @@ function App() {
       setError(err.message);
     }
   }
-const filteredGames = games.filter((game) => {
-  const matchesSearch = game.title
-    .toLowerCase()
-    .includes(search.toLowerCase().trim());
+  const filteredGames = games.filter((game) => {
+    const matchesSearch = game.title
+      .toLowerCase()
+      .includes(search.toLowerCase().trim());
 
-  const matchesStatus =
-    statusFilter === "All" || game.status === statusFilter;
+    const matchesStatus =
+      statusFilter === "All" || game.status === statusFilter;
 
-  return matchesSearch && matchesStatus;
-});
+    return matchesSearch && matchesStatus;
+  });
+
+  // These counts use the entire saved collection, regardless of search/filter settings.
+  const totalGames = games.length;
+  const playingGames = games.filter((game) => game.status === "Playing").length;
+  const completedGames = games.filter((game) => game.status === "Completed").length;
+  const notStartedGames = games.filter((game) => game.status === "Not Started").length;
+
   return (
     <main className="container">
       <header>
         <h1>Gaming Catalog Tracker</h1>
         <p>Manage your gaming backlog in one place.</p>
       </header>
+
+      <section className="statistics-section" aria-labelledby="statistics-title">
+        <h2 id="statistics-title">Collection Overview</h2>
+        <div className="stats-grid">
+          <article className="stat-card stat-total">
+            <p className="stat-label">Total Games</p>
+            <p className="stat-value">{totalGames}</p>
+          </article>
+          <article className="stat-card stat-playing">
+            <p className="stat-label">Currently Playing</p>
+            <p className="stat-value">{playingGames}</p>
+          </article>
+          <article className="stat-card stat-completed">
+            <p className="stat-label">Completed</p>
+            <p className="stat-value">{completedGames}</p>
+          </article>
+          <article className="stat-card stat-not-started">
+            <p className="stat-label">Not Started</p>
+            <p className="stat-value">{notStartedGames}</p>
+          </article>
+        </div>
+      </section>
 
       <section>
         <h2>{editingId ? "Edit Game" : "Add New Game"}</h2>
@@ -175,43 +204,72 @@ const filteredGames = games.filter((game) => {
 
       {error && <p className="error">{error}</p>}
 
-      <section>
-        <h2>My Game Collection</h2>
+      <section className="collection-section">
+        <div className="collection-heading">
+          <h2>My Game Collection</h2>
+          <span className="game-count">
+            {filteredGames.length} of {games.length} games
+          </span>
+        </div>
 
-  <div className="filter-bar">
-    <input
-      type="text"
-      placeholder="Search games..."
-      value={search}
-      onChange={(e) => setSearch(e.target.value)}
-    />
+        <div className="filter-bar">
+          <input
+            type="search"
+            aria-label="Search games by title"
+            placeholder="Search games..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
 
-    <select
-      value={statusFilter}
-      onChange={(e) => setStatusFilter(e.target.value)}
-    >
-      <option value="All">All Games</option>
-      <option value="Not Started">Not Started</option>
-      <option value="Playing">Playing</option>
-      <option value="Completed">Completed</option>
-    </select>
-  </div>
-  {filteredGames.length === 0 && (
-  <p>No matching games found.</p>
-)}
+          <select
+            aria-label="Filter games by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="All">All Games</option>
+            <option value="Not Started">Not Started</option>
+            <option value="Playing">Playing</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+
+        {filteredGames.length === 0 && (
+          <p className="empty-state">
+            {games.length === 0
+              ? "No games added yet. Use the form above to add your first game."
+              : "No matching games found."}
+          </p>
+        )}
+
         <div className="game-grid">
           {filteredGames.map((game) => (
             <article className="game-card" key={game._id}>
-              <h3>{game.title}</h3>
-              <p>Platform: {game.platform}</p>
-              <p>Genre: {game.genre || "N/A"}</p>
-              <p>Status: {game.status}</p>
+              <div className="game-card-content">
+                <h3>{game.title}</h3>
+
+                <p className="game-details">
+                  {game.platform} · {game.genre || "Unknown Genre"}
+                </p>
+
+                <span
+                  className={`status-badge ${game.status
+                    .toLowerCase()
+                    .replace(/\s+/g, "-")}`}
+                >
+                  {game.status}
+                </span>
+              </div>
 
               <div className="game-actions">
-                <button onClick={() => editGame(game)}>
+                <button
+                  type="button"
+                  className="edit-button"
+                  onClick={() => editGame(game)}
+                >
                   Edit
                 </button>
                 <button
+                  type="button"
                   className="delete-button"
                   onClick={() => deleteGame(game._id)}
                 >

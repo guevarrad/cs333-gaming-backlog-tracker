@@ -35,6 +35,65 @@
   margin: 0 0 16px;
 }
 
+/* Collection statistics */
+.statistics-section {
+  margin-bottom: 42px;
+}
+
+.container .statistics-section > h2 {
+  text-align: left;
+  margin: 0 0 18px;
+  color: #fafafa;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.stat-card {
+  min-width: 0;
+  padding: 22px;
+  background: #27272a;
+  border: 1px solid #3f3f46;
+  border-top: 3px solid var(--stat-accent);
+  border-radius: 12px;
+  text-align: left;
+}
+
+.stat-total { --stat-accent: #a78bfa; }
+.stat-playing { --stat-accent: #60a5fa; }
+.stat-completed { --stat-accent: #4ade80; }
+.stat-not-started { --stat-accent: #fbbf24; }
+
+.stat-label {
+  margin: 0 0 14px;
+  color: #d4d4d8;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.stat-value {
+  margin: 0;
+  color: #fafafa;
+  font-size: clamp(2rem, 3.5vw, 2.8rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+@media (max-width: 850px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Add / edit form */
 .game-form {
   display: flex;
