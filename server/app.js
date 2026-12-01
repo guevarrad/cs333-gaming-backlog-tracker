@@ -1,22 +1,20 @@
-
+require("dotenv").config();
+const path = require("path");
 const express = require("express");
 const mongoose = require("mongoose");
 const Game = require("./models/Game");
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 
 // Connect to MongoDB
-mongoose.connect("mongodb://127.0.0.1:27017/gamingCatalog")
+mongoose.connect(process.env.MONGODB_URI, {
+  dbName: "gamingCatalog"
+})
   .then(() => console.log("Connected to MongoDB"))
   .catch((err) => console.error("MongoDB connection error:", err));
-
-// Homepage
-app.get("/", (req, res) => {
-  res.send("Gaming Catalog Tracker Server");
-});
 
 // Health route
 app.get("/api/health", (req, res) => {
@@ -80,6 +78,14 @@ app.delete("/api/games/:id", async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 });
+
+
+// Serve React frontend in production
+if (process.env.NODE_ENV === "production") {
+  app.use(
+    express.static(path.join(__dirname, "../client/dist"))
+  );
+}
 
 // Start server after MongoDB connects
 mongoose.connection.once("open", () => {
