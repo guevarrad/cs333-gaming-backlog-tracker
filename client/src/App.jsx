@@ -17,6 +17,7 @@ function App() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [formOpen, setFormOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [theme, setTheme] = useState(() => {
     try {
       return window.localStorage.getItem("gaming-catalog-theme") === "dark"
@@ -59,6 +60,7 @@ function App() {
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
+    setSaving(true);
 
     const url = editingId
       ? `/api/games/${editingId}`
@@ -81,6 +83,8 @@ function App() {
       await loadGames();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -260,11 +264,17 @@ function App() {
                 </select>
               </label>
 
+              <p className="cover-hint">
+                Cover art will be looked up automatically when you save this game.
+              </p>
+
               <div className="form-buttons">
-                <button type="submit">
-                  {editingId ? "Save Changes" : "Add Game"}
+                <button type="submit" disabled={saving}>
+                  {saving
+                    ? "Finding cover and saving..."
+                    : editingId ? "Save Changes" : "Add Game"}
                 </button>
-                <button type="button" onClick={closeGameForm}>
+                <button type="button" disabled={saving} onClick={closeGameForm}>
                   Cancel
                 </button>
               </div>
@@ -315,6 +325,24 @@ function App() {
         <div className="game-grid">
           {filteredGames.map((game) => (
             <article className="game-card" key={game._id}>
+              <div className="game-cover">
+                <div className="cover-placeholder" aria-hidden={Boolean(game.coverUrl)}>
+                  <span className="cover-placeholder-initial">
+                    {game.title.trim().charAt(0).toUpperCase() || "G"}
+                  </span>
+                  <span>Cover unavailable</span>
+                </div>
+                {game.coverUrl && (
+                  <img
+                    src={game.coverUrl}
+                    alt={`${game.title} cover artwork`}
+                    loading="lazy"
+                    onError={(event) => {
+                      event.currentTarget.style.display = "none";
+                    }}
+                  />
+                )}
+              </div>
               <div className="game-card-content">
                 <h3>{game.title}</h3>
 
@@ -350,6 +378,14 @@ function App() {
             </article>
           ))}
         </div>
+        {games.some((game) => Boolean(game.coverUrl)) && (
+          <p className="cover-credit">
+            Cover artwork from{" "}
+            <a href="https://www.steamgriddb.com/" target="_blank" rel="noopener noreferrer">
+              SteamGridDB
+            </a>.
+          </p>
+        )}
       </section>
     </main>
   );

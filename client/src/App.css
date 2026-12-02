@@ -435,3 +435,87 @@ body {
   *, *::before, *::after { transition: none !important; }
   .game-card:hover { transform: none; }
 }
+
+
+/* Automatic cover artwork */
+.game-card {
+  padding: 0;
+  overflow: hidden;
+  gap: 0;
+}
+
+.game-cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: linear-gradient(140deg, var(--surface-alt), var(--line));
+  border-bottom: 1px solid var(--line);
+}
+
+.game-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cover-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.cover-placeholder-initial {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border: 2px solid var(--field-border);
+  border-radius: 22px;
+  color: var(--blue);
+  background: var(--surface);
+  font-size: 42px;
+  font-weight: 800;
+}
+
+.game-card-content {
+  padding: 22px 22px 14px;
+}
+
+.game-actions {
+  padding: 6px 22px 22px;
+}
+
+.cover-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.form-buttons button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.cover-credit {
+  margin: 20px 0 0;
+  color: var(--muted);
+  text-align: right;
+  font-size: 13px;
+}
+
+.cover-credit a {
+  color: var(--blue);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
