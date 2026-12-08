@@ -33,15 +33,22 @@ function App() {
   const [platformFilter, setPlatformFilter] = useState("All");
   const [genreFilter, setGenreFilter] = useState("All");
   const [sort, setSort] = useState("recent");
-  const [view, setView] = useState("grid");
+  const [view, setView] = useState("carousel");
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [total, setTotal] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [loadingGames, setLoadingGames] = useState(false);
+  const [loadingGamesError, setLoadingGamesError] = useState("");
   const [metadataResults, setMetadataResults] = useState([]);
   const [metadataLoading, setMetadataLoading] = useState(false);
   const [metadataHasSearched, setMetadataHasSearched] = useState(false);
   const [sharedCollection, setSharedCollection] = useState(null);
   const importInput = useRef(null);
+  const loadMoreRef = useRef(null);
+  const carouselRef = useRef(null);
+  const editDialogRef = useRef(null);
+  const requestSequence = useRef(0);
   const selectedMetadataTitle = useRef("");
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem("gaming-catalog-theme") === "dark" ? "dark" : "light"; }
@@ -56,6 +63,12 @@ function App() {
       // Theme still works when browser storage is unavailable.
     }
   }, [theme]);
+
+  useEffect(() => {
+    const dialog = editDialogRef.current;
+    if (editingId && dialog && !dialog.open) dialog.showModal();
+    if (!editingId && dialog?.open) dialog.close();
+  }, [editingId]);
 
   async function loadAuth() {
     const sharedMatch = window.location.pathname.match(/^\/shared\/([^/]+)\/?$/);
@@ -83,6 +96,9 @@ function App() {
 
   async function loadGames() {
     if (!user) return;
+    const requestId = ++requestSequence.current;
+    setLoadingGames(true);
+    setLoadingGamesError("");
     try {
       const params = new URLSearchParams({
         page: String(page), limit: "24", search, status: statusFilter,
@@ -93,17 +109,72 @@ function App() {
         fetch("/api/games/stats")
       ]);
       const gamePayload = await readResponse(gamesResponse);
-      setGames(gamePayload.games);
+      if (requestId !== requestSequence.current) return;
+      setGames((previous) => page === 1
+        ? gamePayload.games
+        : [...previous, ...gamePayload.games]);
       setPages(gamePayload.pages);
       setTotal(gamePayload.total);
       if (statsResponse.ok) setStats(await statsResponse.json());
       setError("");
-    } catch (err) { setError(err.message); }
+    } catch (err) {
+      if (requestId === requestSequence.current) {
+        setError(err.message);
+        setLoadingGamesError(err.message);
+      }
+    } finally {
+      if (requestId === requestSequence.current) setLoadingGames(false);
+    }
   }
 
   useEffect(() => {
     if (user) loadGames();
-  }, [user, page, search, statusFilter, platformFilter, genreFilter, sort]);
+  }, [user, page, search, statusFilter, platformFilter, genreFilter, sort, refreshKey]);
+
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    if (!user || !sentinel || page >= pages || loadingGames || loadingGamesError) return undefined;
+    if (!("IntersectionObserver" in window)) return undefined;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        setPage((currentPage) => currentPage + 1);
+      }
+    }, {
+      root: view === "carousel" ? carouselRef.current : null,
+      rootMargin: view === "carousel" ? "0px 320px 0px 0px" : "320px"
+    });
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [user, page, pages, loadingGames, loadingGamesError, view]);
+
+  function refreshGames() {
+    setPage(1);
+    setRefreshKey((key) => key + 1);
+  }
+
+  function scrollCarousel(direction) {
+    const carousel = carouselRef.current;
+    if (!carousel) return;
+    carousel.scrollBy({
+      left: direction * carousel.clientWidth * 0.8,
+      behavior: "smooth"
+    });
+  }
+
+  function handleCarouselWheel(event) {
+    const carousel = event.currentTarget;
+    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+
+    const atStart = carousel.scrollLeft <= 0 && event.deltaY < 0;
+    const atEnd = carousel.scrollLeft + carousel.clientWidth >= carousel.scrollWidth - 1 &&
+      event.deltaY > 0;
+    if (atStart || atEnd) return;
+
+    event.preventDefault();
+    carousel.scrollLeft += event.deltaY;
+  }
 
   useEffect(() => {
     const query = form.title.trim();
@@ -159,9 +230,11 @@ function App() {
   }
 
   async function logout() {
+    requestSequence.current += 1;
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
     setGames([]);
+    setLoadingGames(false);
   }
 
   function handleChange(event) {
@@ -195,18 +268,20 @@ function App() {
         body: JSON.stringify(form)
       });
       await readResponse(response);
+      if (editingId) editDialogRef.current?.close();
       setForm({ ...emptyForm });
       setEditingId(null);
       setFormOpen(false);
       showToast(editingId ? "Game updated" : "Game added");
-      await loadGames();
+      refreshGames();
     } catch (err) { setError(err.message); }
     finally { setSaving(false); }
   }
 
   function editGame(game) {
     setEditingId(game._id);
-    setFormOpen(true);
+    setFormOpen(false);
+    setError("");
     setForm({
       title: game.title, platform: game.platform, genre: game.genre || "",
       releaseYear: game.releaseYear || "", status: game.status,
@@ -216,7 +291,6 @@ function App() {
       dateCompleted: game.dateCompleted ? game.dateCompleted.slice(0, 10) : "",
       notes: game.notes || "", coverUrl: game.coverUrl || ""
     });
-    document.getElementById("game-form-section")?.scrollIntoView({ behavior: "smooth" });
   }
 
   async function deleteGame(id) {
@@ -225,15 +299,17 @@ function App() {
       await readResponse(await fetch(`/api/games/${id}`, { method: "DELETE" }));
       if (editingId === id) closeGameForm();
       showToast("Game deleted");
-      await loadGames();
+      refreshGames();
     } catch (err) { setError(err.message); }
   }
 
   function closeGameForm() {
+    if (editDialogRef.current?.open) editDialogRef.current.close();
     setFormOpen(false);
     setEditingId(null);
     setForm({ ...emptyForm });
     setMetadataResults([]);
+    setError("");
   }
 
   async function importCollection(event) {
@@ -249,7 +325,7 @@ function App() {
       });
       const result = await readResponse(response);
       showToast(`Imported ${result.imported} games`);
-      await loadGames();
+      refreshGames();
     } catch (err) { setError(err.message); }
     finally { event.target.value = ""; }
   }
@@ -262,6 +338,60 @@ function App() {
   const genres = ["All", ...new Set(games.flatMap((game) =>
     String(game.genre || "").split(",").map((genre) => genre.trim()).filter(Boolean)
   ))];
+
+  function renderGameForm() {
+    return (
+      <form onSubmit={handleSubmit} className="game-form">
+        <label className="form-field title-search-field">
+          <span>Game title</span>
+          <input
+            name="title"
+            value={form.title}
+            onChange={handleChange}
+            autoComplete="off"
+            autoFocus={Boolean(editingId)}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={formOpen && metadataResults.length > 0}
+            aria-controls={formOpen ? "metadata-suggestions" : undefined}
+            placeholder="Start typing a game title..."
+            required
+          />
+        </label>
+        {formOpen && metadataLoading && <p className="metadata-status">Searching games...</p>}
+        {formOpen && metadataResults.length > 0 && (
+          <div className="metadata-results" id="metadata-suggestions" role="listbox" aria-label="Game suggestions">
+            {metadataResults.map((result, index) => (
+              <button type="button" key={`${result.title}-${index}`} onClick={() => applyMetadata(result)}>
+                {result.title} {result.releaseYear ? `(${result.releaseYear})` : ""}
+              </button>
+            ))}
+          </div>
+        )}
+        {formOpen && metadataHasSearched && !metadataLoading && metadataResults.length === 0 && form.title.trim().length >= 2 && (
+          <p className="metadata-status">No game matches found.</p>
+        )}
+        <div className="form-grid">
+          <label className="form-field"><span>Platform</span><input name="platform" value={form.platform} onChange={handleChange} required /></label>
+          <label className="form-field"><span>Genre</span><input name="genre" value={form.genre} onChange={handleChange} /></label>
+          <label className="form-field"><span>Release year</span><input type="number" name="releaseYear" value={form.releaseYear} onChange={handleChange} min="1950" max="2100" /></label>
+          <label className="form-field"><span>Status</span><select name="status" value={form.status} onChange={handleChange}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></label>
+          <label className="form-field"><span>Hours played</span><input type="number" name="hoursPlayed" value={form.hoursPlayed} onChange={handleChange} min="0" /></label>
+          <label className="form-field"><span>Rating (0–5)</span><input type="number" name="rating" value={form.rating} onChange={handleChange} min="0" max="5" step="0.5" /></label>
+          <label className="form-field"><span>Priority</span><select name="priority" value={form.priority} onChange={handleChange}><option>Low</option><option>Medium</option><option>High</option></select></label>
+          <label className="form-field"><span>Progress (%)</span><input type="number" name="progress" value={form.progress} onChange={handleChange} min="0" max="100" /></label>
+          <label className="form-field"><span>Date started</span><input type="date" name="dateStarted" value={form.dateStarted} onChange={handleChange} /></label>
+          <label className="form-field"><span>Date completed</span><input type="date" name="dateCompleted" value={form.dateCompleted} onChange={handleChange} /></label>
+        </div>
+        <label className="form-field"><span>Custom cover URL</span><input type="url" name="coverUrl" value={form.coverUrl} onChange={handleChange} placeholder="https://..." /></label>
+        <label className="form-field"><span>Notes</span><textarea name="notes" value={form.notes} onChange={handleChange} rows="4" /></label>
+        <div className="form-buttons">
+          <button type="submit" disabled={saving}>{saving ? "Saving..." : editingId ? "Save Changes" : "Add Game"}</button>
+          <button type="button" disabled={saving} onClick={closeGameForm}>Cancel</button>
+        </div>
+      </form>
+    );
+  }
 
   if (authLoading) return <main className="container"><p className="loading-state">Loading...</p></main>;
 
@@ -340,59 +470,15 @@ function App() {
 
       <section className="game-form-section" id="game-form-section">
         <button type="button" className="form-toggle" aria-expanded={formOpen} onClick={() => formOpen ? closeGameForm() : setFormOpen(true)}>
-          <span className="form-toggle-label"><strong>{editingId ? "Edit Game" : "Add New Game"}</strong><small>{formOpen ? "Click to close" : "Click to open"}</small></span>
+          <span className="form-toggle-label"><strong>Add New Game</strong><small>{formOpen ? "Click to close" : "Click to open"}</small></span>
           <span className={`form-chevron ${formOpen ? "is-open" : ""}`} aria-hidden="true" />
         </button>
         {formOpen && (
-          <div className="form-panel">
-            <form onSubmit={handleSubmit} className="game-form">
-              <label className="form-field title-search-field">
-                <span>Game title</span>
-                <input
-                  name="title"
-                  value={form.title}
-                  onChange={handleChange}
-                  autoComplete="off"
-                  role="combobox"
-                  aria-autocomplete="list"
-                  aria-expanded={metadataResults.length > 0}
-                  aria-controls="metadata-suggestions"
-                  placeholder="Start typing a game title..."
-                  required
-                />
-              </label>
-              {metadataLoading && <p className="metadata-status">Searching games...</p>}
-              {metadataResults.length > 0 && (
-                <div className="metadata-results" id="metadata-suggestions" role="listbox" aria-label="Game suggestions">
-                  {metadataResults.map((result, index) => (
-                  <button type="button" key={`${result.title}-${index}`} onClick={() => applyMetadata(result)}>{result.title} {result.releaseYear ? `(${result.releaseYear})` : ""}</button>
-                  ))}
-                </div>
-              )}
-              {metadataHasSearched && !metadataLoading && metadataResults.length === 0 && form.title.trim().length >= 2 && (
-                <p className="metadata-status">No game matches found.</p>
-              )}
-              <div className="form-grid">
-                <label className="form-field"><span>Platform</span><input name="platform" value={form.platform} onChange={handleChange} required /></label>
-                <label className="form-field"><span>Genre</span><input name="genre" value={form.genre} onChange={handleChange} /></label>
-                <label className="form-field"><span>Release year</span><input type="number" name="releaseYear" value={form.releaseYear} onChange={handleChange} min="1950" max="2100" /></label>
-                <label className="form-field"><span>Status</span><select name="status" value={form.status} onChange={handleChange}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></label>
-                <label className="form-field"><span>Hours played</span><input type="number" name="hoursPlayed" value={form.hoursPlayed} onChange={handleChange} min="0" /></label>
-                <label className="form-field"><span>Rating (0–5)</span><input type="number" name="rating" value={form.rating} onChange={handleChange} min="0" max="5" step="0.5" /></label>
-                <label className="form-field"><span>Priority</span><select name="priority" value={form.priority} onChange={handleChange}><option>Low</option><option>Medium</option><option>High</option></select></label>
-                <label className="form-field"><span>Progress (%)</span><input type="number" name="progress" value={form.progress} onChange={handleChange} min="0" max="100" /></label>
-                <label className="form-field"><span>Date started</span><input type="date" name="dateStarted" value={form.dateStarted} onChange={handleChange} /></label>
-                <label className="form-field"><span>Date completed</span><input type="date" name="dateCompleted" value={form.dateCompleted} onChange={handleChange} /></label>
-              </div>
-              <label className="form-field"><span>Custom cover URL</span><input type="url" name="coverUrl" value={form.coverUrl} onChange={handleChange} placeholder="https://..." /></label>
-              <label className="form-field"><span>Notes</span><textarea name="notes" value={form.notes} onChange={handleChange} rows="4" /></label>
-              <div className="form-buttons"><button type="submit" disabled={saving}>{saving ? "Saving..." : editingId ? "Save Changes" : "Add Game"}</button><button type="button" disabled={saving} onClick={closeGameForm}>Cancel</button></div>
-            </form>
-          </div>
+          <div className="form-panel">{renderGameForm()}</div>
         )}
       </section>
 
-      {error && <p className="error">{error}</p>}
+      {error && !editingId && <p className="error">{error}</p>}
 
       <section className="collection-section">
         <div className="collection-heading"><h2>My Game Collection</h2><span className="game-count">{total} games</span></div>
@@ -404,34 +490,101 @@ function App() {
           <select aria-label="Sort games" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}><option value="recent">Recently Added</option><option value="oldest">Oldest Added</option><option value="title">Title A–Z</option><option value="titleDesc">Title Z–A</option><option value="rating">Highest Rated</option><option value="hours">Most Hours</option><option value="platform">Platform</option><option value="status">Status</option></select>
         </div>
         <div className="collection-actions">
-          <button type="button" onClick={() => setView(view === "grid" ? "list" : "grid")}>{view === "grid" ? "List View" : "Grid View"}</button>
+          <button
+            type="button"
+            onClick={() => setView((currentView) =>
+              currentView === "carousel" ? "grid" : currentView === "grid" ? "list" : "carousel"
+            )}
+          >
+            {view === "carousel" ? "Grid View" : view === "grid" ? "List View" : "Carousel View"}
+          </button>
           <button type="button" onClick={() => downloadExport("csv")}>Export CSV</button>
           <button type="button" onClick={() => downloadExport("json")}>Export JSON</button>
           <button type="button" onClick={() => importInput.current?.click()}>Import</button>
           <input ref={importInput} type="file" accept=".csv,.json" hidden onChange={importCollection} />
           <button type="button" onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/shared/${user.publicId}`)}>Copy Share Link</button>
         </div>
-        {games.length === 0 ? <p className="empty-state">No games match this view.</p> : (
-          <div className={view === "grid" ? "game-grid" : "game-list"}>
+        {view === "carousel" && games.length > 0 && (
+          <div className="carousel-toolbar">
+            <span>Scroll to browse your games</span>
+            <div className="carousel-arrows">
+              <button type="button" aria-label="Scroll to previous games" onClick={() => scrollCarousel(-1)}>‹</button>
+              <button type="button" aria-label="Scroll to next games" onClick={() => scrollCarousel(1)}>›</button>
+            </div>
+          </div>
+        )}
+        {games.length === 0 ? <p className="empty-state">{loadingGames ? "Loading games..." : "No games match this view."}</p> : (
+          <div
+            className={view === "carousel" ? "game-carousel" : view === "grid" ? "game-grid" : "game-list"}
+            ref={view === "carousel" ? carouselRef : null}
+            onWheel={view === "carousel" ? handleCarouselWheel : undefined}
+            role={view === "carousel" ? "region" : undefined}
+            aria-label={view === "carousel" ? "Scrollable game collection" : undefined}
+            tabIndex={view === "carousel" ? 0 : undefined}
+          >
             {games.map((game) => (
               <article className="game-card" key={game._id}>
-                <div className="game-cover">
-                  <div className="cover-placeholder"><span className="cover-placeholder-initial">{game.title.trim().charAt(0).toUpperCase()}</span><span>Cover unavailable</span></div>
-                  {game.coverUrl && <img src={game.coverUrl} alt={`${game.title} cover artwork`} loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} />}
-                </div>
-                <div className="game-card-content">
-                  <h3>{game.title}</h3>
-                  <p className="game-details">{game.platform}{game.genre ? ` · ${game.genre}` : ""}{game.releaseYear ? ` · ${game.releaseYear}` : ""}</p>
-                  <div className="game-meta"><span className={`status-badge ${game.status.toLowerCase().replace(/\s+/g, "-")}`}>{game.status}</span><span>{game.hoursPlayed || 0}h</span><span>{game.rating || 0}/5</span><span>{game.progress || 0}%</span></div>
-                  {game.notes && <p className="game-notes">{game.notes}</p>}
-                </div>
+                <button type="button" className="game-card-open" aria-label={`Edit ${game.title}`} onClick={() => editGame(game)}>
+                  <div className="game-cover">
+                    <div className="cover-placeholder"><span className="cover-placeholder-initial">{game.title.trim().charAt(0).toUpperCase()}</span><span>Cover unavailable</span></div>
+                    {game.coverUrl && <img src={game.coverUrl} alt="" loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} />}
+                  </div>
+                  <div className="game-card-content">
+                    <h3>{game.title}</h3>
+                    <p className="game-details">{game.platform}{game.genre ? ` · ${game.genre}` : ""}{game.releaseYear ? ` · ${game.releaseYear}` : ""}</p>
+                    <div className="game-meta"><span className={`status-badge ${game.status.toLowerCase().replace(/\s+/g, "-")}`}>{game.status}</span><span>{game.hoursPlayed || 0}h</span><span>{game.rating || 0}/5</span><span>{game.progress || 0}%</span></div>
+                    {game.notes && <p className="game-notes">{game.notes}</p>}
+                  </div>
+                </button>
                 <div className="game-actions"><button type="button" className="edit-button" onClick={() => editGame(game)}>Edit</button><button type="button" className="delete-button" onClick={() => deleteGame(game._id)}>Delete</button></div>
               </article>
             ))}
+            {view === "carousel" && page < pages && (
+              <div className="carousel-load-sentinel" ref={loadMoreRef} aria-hidden="true" />
+            )}
           </div>
         )}
-        {pages > 1 && <div className="pagination"><button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page} of {pages}</span><button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button></div>}
+        {games.length > 0 && (
+          <div className="load-more-area" ref={view === "carousel" ? null : loadMoreRef} aria-live="polite">
+            {loadingGames && <span>Loading more games...</span>}
+            {!loadingGames && loadingGamesError && (
+              <button type="button" onClick={() => { setError(""); setRefreshKey((key) => key + 1); }}>
+                Retry loading games
+              </button>
+            )}
+            {!loadingGames && !loadingGamesError && page < pages && (
+              <>
+                <span>Scroll to load more</span>
+                <button type="button" onClick={() => setPage((currentPage) => currentPage + 1)}>
+                  Load more games
+                </button>
+              </>
+            )}
+            {!loadingGames && !loadingGamesError && page >= pages && <span>You&apos;re all caught up</span>}
+          </div>
+        )}
       </section>
+      {editingId && (
+        <dialog
+          ref={editDialogRef}
+          className="edit-game-dialog"
+          aria-labelledby="edit-game-dialog-title"
+          onCancel={(event) => { event.preventDefault(); closeGameForm(); }}
+          onClick={(event) => { if (event.target === event.currentTarget) closeGameForm(); }}
+        >
+          <div className="edit-dialog-header">
+            <div>
+              <span>Collection entry</span>
+              <h2 id="edit-game-dialog-title">Edit game</h2>
+            </div>
+            <button type="button" className="dialog-close" aria-label="Close edit dialog" onClick={closeGameForm}>×</button>
+          </div>
+          <div className="edit-dialog-content">
+            {error && <p className="error">{error}</p>}
+            {renderGameForm()}
+          </div>
+        </dialog>
+      )}
     </main>
   );
 }

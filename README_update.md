@@ -126,6 +126,8 @@ Build command:
 npm ci --include=dev --prefix client && npm run build --prefix client && npm ci --omit=dev --prefix server
 ```
 
+The frontend defaults to the site root (`/`). If hosting it under a URL prefix such as `/gaming/`, set `VITE_BASE_PATH=/gaming/` in the build environment.
+
 The Express server uses `process.env.PORT || 3000`, so it can use the port assigned by your hosting provider. Configure MongoDB Atlas **Network Access** to allow connections from your hosting provider. Keep the Atlas connection string in the provider's environment variables, **not** in GitHub.
 
 ## API endpoints
