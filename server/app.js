@@ -10,6 +10,7 @@ const Game = require("./models/Game");
 const User = require("./models/User");
 const { findGameCover } = require("./services/gameArtwork");
 const { searchGameMetadata } = require("./services/gameMetadata");
+const { parseGameCsv } = require("./services/gameImport");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -67,36 +68,6 @@ function setAuthCookie(res, token) {
 function csvEscape(value) {
   const text = value == null ? "" : String(value);
   return `"${text.replace(/"/g, '""')}"`;
-}
-
-function parseCsv(text) {
-  const rows = [];
-  let row = [];
-  let field = "";
-  let quoted = false;
-  for (let index = 0; index < text.length; index += 1) {
-    const character = text[index];
-    if (character === '"' && quoted && text[index + 1] === '"') {
-      field += '"';
-      index += 1;
-    } else if (character === '"') {
-      quoted = !quoted;
-    } else if (character === "," && !quoted) {
-      row.push(field);
-      field = "";
-    } else if ((character === "\n" || character === "\r") && !quoted) {
-      if (character === "\r" && text[index + 1] === "\n") index += 1;
-      row.push(field);
-      if (row.some((value) => value.trim())) rows.push(row);
-      row = [];
-      field = "";
-    } else {
-      field += character;
-    }
-  }
-  row.push(field);
-  if (row.some((value) => value.trim())) rows.push(row);
-  return rows;
 }
 
 function cleanGameBody(body) {
@@ -212,25 +183,29 @@ app.post("/api/games/import", authRequired, async (req, res) => {
   try {
     let entries = Array.isArray(req.body.games) ? req.body.games : null;
     if (!entries && typeof req.body.csv === "string") {
-      const rows = parseCsv(req.body.csv);
-      if (rows.length < 2) entries = [];
-      else {
-        const headers = rows[0].map((header) => header.trim());
-        entries = rows.slice(1).map((row) => Object.fromEntries(headers.map((header, index) => [header, row[index] || ""])));
-      }
+      entries = parseGameCsv(req.body.csv);
     }
     if (!entries) return res.status(400).json({ error: "Provide a games array or CSV text" });
 
     let imported = 0;
+    let skipped = 0;
     for (const entry of entries) {
-      if (!String(entry.title || "").trim() || !String(entry.platform || "").trim()) continue;
+      if (!String(entry.title || "").trim() || !String(entry.platform || "").trim()) {
+        skipped += 1;
+        continue;
+      }
       const game = new Game({ ...cleanGameBody(entry), owner: req.user._id });
       await game.validate();
       if (!game.coverUrl) game.coverUrl = await findGameCover(game.title);
       await game.save();
       imported += 1;
     }
-    res.status(201).json({ imported });
+    if (imported === 0) {
+      return res.status(400).json({
+        error: "No importable games found. Include a title or game column; Steam library CSVs are supported."
+      });
+    }
+    res.status(201).json({ imported, skipped });
   } catch (error) {
     res.status(400).json({ error: error.message });
   }

@@ -14,7 +14,7 @@ A full-stack web application for managing a video game backlog. Add games, keep 
 - **Search and filtering** by title, status, platform, and genre.
 - **Sorting and pagination** for large collections.
 - **Grid and list views** with collection analytics and estimated hours played.
-- **CSV and JSON import/export**, plus read-only collection share links.
+- **CSV and JSON import/export**, including Steam library CSVs, plus read-only collection share links.
 - **Optional RAWG metadata search** for titles, platforms, genres, release years, and cover artwork.
 - **SteamGridDB artwork lookup** remains available as the automatic cover fallback.
 - **Add games** with a title, platform, optional genre, and completion status.
