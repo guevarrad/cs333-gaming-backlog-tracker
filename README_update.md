@@ -4,11 +4,19 @@
 
 A full-stack web application for managing a video game backlog. Add games, keep track of what you're playing, and organize your collection in one place.
 
-**Live application:** [Gaming Catalog Tracker](https://cs333-gaming-backlog-tracker.onrender.com)  
 **GitHub repository:** [guevarrad/cs333-gaming-backlog-tracker](https://github.com/guevarrad/cs333-gaming-backlog-tracker)
 
 ## Features
 
+- **Private accounts** with secure password hashing and authenticated collections.
+- **Expanded game records** with genre, release year, hours, rating, priority, progress, dates, notes, and custom cover URLs.
+- **Additional statuses**: Not Started, Wishlist, Playing, Paused, Completed, and Retired.
+- **Search and filtering** by title, status, platform, and genre.
+- **Sorting and pagination** for large collections.
+- **Grid and list views** with collection analytics and estimated hours played.
+- **CSV and JSON import/export**, plus read-only collection share links.
+- **Optional RAWG metadata search** for titles, platforms, genres, release years, and cover artwork.
+- **SteamGridDB artwork lookup** remains available as the automatic cover fallback.
 - **Add games** with a title, platform, optional genre, and completion status.
 - **View your collection** in responsive game cards.
 - **Edit games** to change their information or progress status.
@@ -26,12 +34,12 @@ The supported statuses are **Not Started**, **Playing**, and **Completed**. A da
 | Frontend | React, Vite, CSS | Forms, game cards, statistics, search, and filtering |
 | Backend | Node.js, Express | REST API and game management |
 | Database | MongoDB Atlas, Mongoose | Persistent game documents |
-| Hosting | Render | Hosts the production React build and Express API |
+| Hosting | Node.js web server | Serves the production React build and Express API |
 | Version control | Git and GitHub | Source code and project history |
 
 ## How to use the application
 
-1. Open the [live app](https://cs333-gaming-backlog-tracker.onrender.com).
+1. Open the application URL provided by your hosting provider.
 2. Enter a game title and platform; genre is optional.
 3. Choose **Not Started**, **Playing**, or **Completed**, then select **Add Game**.
 4. Use **Edit** to change a game's details or status, or **Delete** to remove it.
@@ -68,6 +76,9 @@ Create a file named **`server/.env`** (inside the `server` folder):
 
 ```dotenv
 MONGODB_URI=mongodb+srv://YOUR_USERNAME:YOUR_URL_ENCODED_PASSWORD@YOUR_CLUSTER_HOST/gamingCatalog?retryWrites=true&w=majority
+JWT_SECRET=replace-with-a-long-random-secret
+STEAMGRIDDB_API_KEY=optional-steamgriddb-api-key
+RAWG_API_KEY=optional-rawg-api-key
 ```
 
 Use the connection string supplied by Atlas and replace the placeholders privately. The backend also explicitly selects the `gamingCatalog` database using Mongoose's `dbName` option.
@@ -96,9 +107,9 @@ Open the local URL printed by Vite (normally `http://localhost:5173`). The devel
 
 ## Production build and deployment
 
-Render deploys this project as a **single Node web service**. Express serves the compiled React files from `client/dist` in production and handles the `/api` routes on the same origin.
+Deploy this project as a **single Node.js web service**. Express serves the compiled React files from `client/dist` in production and handles the `/api` routes on the same origin.
 
-| Render setting | Value |
+| Setting | Value |
 | --- | --- |
 | Repository | `guevarrad/cs333-gaming-backlog-tracker` |
 | Branch | `main` |
@@ -106,7 +117,7 @@ Render deploys this project as a **single Node web service**. Express serves the
 | Build command | See below |
 | Start command | `node server/app.js` |
 | `NODE_ENV` | `production` |
-| `NODE_VERSION` | `24` |
+| Node.js version | `24` |
 | `MONGODB_URI` | Private MongoDB Atlas connection string |
 
 Build command:
@@ -115,10 +126,7 @@ Build command:
 npm ci --include=dev --prefix client && npm run build --prefix client && npm ci --omit=dev --prefix server
 ```
 
-The Express server uses `process.env.PORT || 3000`, so Render can assign its own port. Configure MongoDB Atlas **Network Access** to allow Render's listed outbound IP ranges. Keep the Atlas connection string in Render environment variables, **not** in GitHub.
-
-The deployed application is available at:  
-**https://cs333-gaming-backlog-tracker.onrender.com**
+The Express server uses `process.env.PORT || 3000`, so it can use the port assigned by your hosting provider. Configure MongoDB Atlas **Network Access** to allow connections from your hosting provider. Keep the Atlas connection string in the provider's environment variables, **not** in GitHub.
 
 ## API endpoints
 
@@ -179,7 +187,7 @@ cs333-gaming-backlog-tracker/
 
 **Verified during development:** adding, viewing, editing, and deleting games; searching and filtering; and automatic statistics updates.
 
-**Verified on the public Render deployment:** the React homepage loads, adding games works, and added games remain after a refresh using MongoDB Atlas.
+**Verified on the production deployment:** the React homepage loads, adding games works, and added games remain after a refresh using MongoDB Atlas.
 
 **Recommended final checks on the public deployment:** edit and delete a temporary game, test search and filtering, verify statistics after each action, and check the layout on a narrow screen.
 
