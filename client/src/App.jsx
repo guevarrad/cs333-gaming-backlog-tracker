@@ -9,6 +9,11 @@ const emptyForm = {
   dateStarted: "", dateCompleted: "", notes: "", coverUrl: ""
 };
 
+function getNextMilestone(current, milestones, step) {
+  return milestones.find((milestone) => milestone > current)
+    || (Math.floor(current / step) + 1) * step;
+}
+
 async function readResponse(response) {
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || "Request failed");
@@ -55,6 +60,24 @@ function App() {
     try { return localStorage.getItem("gaming-catalog-theme") === "dark" ? "dark" : "light"; }
     catch { return "light"; }
   });
+  const totalXp = Number(stats?.experiencePoints) || 0;
+  const level = Math.floor(Math.sqrt(totalXp / 100)) + 1;
+  const levelStartXp = (level - 1) ** 2 * 100;
+  const nextLevelXp = level ** 2 * 100;
+  const levelXp = totalXp - levelStartXp;
+  const levelXpNeeded = nextLevelXp - levelStartXp;
+  const levelProgress = Math.min(100, (levelXp / levelXpNeeded) * 100);
+  const collectionTarget = getNextMilestone(stats?.total || 0, [25, 50, 100, 250, 500], 250);
+  const completedTarget = getNextMilestone(stats?.completed || 0, [1, 5, 10, 25, 50], 25);
+  const achievements = [
+    { id: "quarter-up", name: "Quarter Up", description: "Catalog 25 games", mark: "25", current: stats?.total || 0, target: 25, unit: "GAMES" },
+    { id: "arcade-regular", name: "Arcade Regular", description: "Catalog 50 games", mark: "50", current: stats?.total || 0, target: 50, unit: "GAMES" },
+    { id: "century-club", name: "Century Club", description: "Catalog 100 games", mark: "100", current: stats?.total || 0, target: 100, unit: "GAMES" },
+    { id: "first-clear", name: "First Clear", description: "Complete one game", mark: "1UP", current: stats?.completed || 0, target: 1, unit: "CLEARS" },
+    { id: "boss-rush", name: "Boss Rush", description: "Complete five games", mark: "5UP", current: stats?.completed || 0, target: 5, unit: "CLEARS" },
+    { id: "marathon", name: "Marathon Mode", description: "Play for 50 hours", mark: "50H", current: stats?.hoursPlayed || 0, target: 50, unit: "HOURS" }
+  ];
+  const unlockedAchievements = achievements.filter((achievement) => achievement.current >= achievement.target).length;
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -489,6 +512,86 @@ function App() {
             <article><span>Top Genre</span><strong>{stats.mostCommonGenre}</strong></article>
             <article><span>Recent Additions</span><strong>{stats.recent.map((game) => game.title).join(", ") || "None"}</strong></article>
           </div>
+        </section>
+      )}
+
+      {stats && (
+        <section className="arcade-progress-section" aria-labelledby="arcade-progress-title">
+          <div className="arcade-progress-heading">
+            <div>
+              <span className="arcade-eyebrow">PLAYER 01 / SAVE FILE</span>
+              <h2 id="arcade-progress-title">Arcade Progress</h2>
+            </div>
+            <span className="arcade-xp-total">{totalXp} XP</span>
+          </div>
+          <div className="arcade-hud-grid">
+            <article className="arcade-level-panel">
+              <div className="arcade-level-emblem" aria-hidden="true">
+                <span>LVL</span>
+                <strong>{String(level).padStart(2, "0")}</strong>
+              </div>
+              <div className="arcade-level-details">
+                <div className="arcade-level-label">
+                  <strong>LEVEL {level}</strong>
+                  <span>{levelXp} / {levelXpNeeded} XP</span>
+                </div>
+                <div
+                  className="arcade-xp-track"
+                  role="progressbar"
+                  aria-label={`Progress to level ${level + 1}`}
+                  aria-valuemin="0"
+                  aria-valuemax={levelXpNeeded}
+                  aria-valuenow={levelXp}
+                >
+                  <span style={{ width: `${levelProgress}%` }} />
+                </div>
+                <small>{levelXpNeeded - levelXp} XP TO LEVEL {level + 1}</small>
+              </div>
+            </article>
+            <div className="arcade-goals">
+              {[
+                { label: "NEXT COLLECTION GOAL", current: stats.total, target: collectionTarget, suffix: "GAMES" },
+                { label: "NEXT COMPLETION GOAL", current: stats.completed, target: completedTarget, suffix: "CLEARS" }
+              ].map((goal) => (
+                <article className="arcade-goal-card" key={goal.label}>
+                  <span>{goal.label}</span>
+                  <strong>{goal.current} / {goal.target} {goal.suffix}</strong>
+                  <div
+                    className="arcade-goal-track"
+                    role="progressbar"
+                    aria-label={goal.label}
+                    aria-valuemin="0"
+                    aria-valuemax={goal.target}
+                    aria-valuenow={Math.min(goal.current, goal.target)}
+                  >
+                    <span style={{ width: `${Math.min(100, (goal.current / goal.target) * 100)}%` }} />
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+          <div className="arcade-achievements">
+            <div className="arcade-achievements-heading">
+              <h3>Achievement Cabinet</h3>
+              <span>{unlockedAchievements} / {achievements.length} UNLOCKED</span>
+            </div>
+            <div className="arcade-achievement-grid">
+              {achievements.map((achievement) => {
+                const unlocked = achievement.current >= achievement.target;
+                return (
+                  <article className={`arcade-achievement ${unlocked ? "is-unlocked" : "is-locked"}`} key={achievement.id}>
+                    <span className="arcade-achievement-mark" aria-hidden="true">{unlocked ? achievement.mark : "??"}</span>
+                    <div>
+                      <strong>{achievement.name}</strong>
+                      <span>{achievement.description}</span>
+                      <small>{unlocked ? "UNLOCKED" : `${Math.floor(achievement.current)} / ${achievement.target} ${achievement.unit}`}</small>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+          <p className="arcade-xp-rules">Earn 10 XP per new hour played and 100 XP for a first completion. Imports grant no XP.</p>
         </section>
       )}
 

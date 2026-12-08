@@ -11,6 +11,7 @@ const User = require("./models/User");
 const { findGameCover } = require("./services/gameArtwork");
 const { searchGameMetadata } = require("./services/gameMetadata");
 const { parseGameCsv } = require("./services/gameImport");
+const { creditGameExperience, initializeGameExperience } = require("./services/gameExperience");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -197,6 +198,7 @@ app.post("/api/games/import", authRequired, async (req, res) => {
       const game = new Game({ ...cleanGameBody(entry), owner: req.user._id });
       await game.validate();
       if (!game.coverUrl) game.coverUrl = await findGameCover(game.title);
+      initializeGameExperience(game, true);
       await game.save();
       imported += 1;
     }
@@ -229,6 +231,7 @@ app.get("/api/games/stats", authRequired, async (req, res) => {
     const mostCommon = (counts) => Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || "None";
     res.json({
       total,
+      experiencePoints: games.reduce((sum, game) => sum + (Number(game.xpAwarded) || 0), 0),
       playing: countStatus("Playing"),
       completed: countStatus("Completed"),
       notStarted: countStatus("Not Started"),
@@ -323,6 +326,7 @@ app.post("/api/games", authRequired, async (req, res) => {
     const duplicate = await Game.findOne({ owner: req.user._id, title: { $regex: `^${game.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" } });
     if (duplicate) return res.status(409).json({ error: "This game is already in your collection", existingId: duplicate._id });
     if (!game.coverUrl) game.coverUrl = await findGameCover(game.title);
+    initializeGameExperience(game);
     res.status(201).json(await game.save());
   } catch (error) {
     res.status(400).json({ error: error.message });
@@ -333,9 +337,11 @@ app.put("/api/games/:id", authRequired, async (req, res) => {
   try {
     const game = await Game.findOne({ _id: req.params.id, owner: req.user._id });
     if (!game) return res.status(404).json({ error: "Game not found" });
+    if (!game.xpTrackingInitialized) initializeGameExperience(game, true);
     const changedTitle = Object.hasOwn(req.body, "title") && req.body.title !== game.title;
     Object.assign(game, cleanGameBody({ ...game.toObject(), ...req.body }));
     await game.validate();
+    creditGameExperience(game);
     if (changedTitle || (!game.coverUrl && req.body.coverUrl === undefined)) {
       game.coverUrl = await findGameCover(game.title);
     }

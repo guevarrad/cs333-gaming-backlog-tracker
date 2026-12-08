@@ -1501,3 +1501,611 @@ body {
     transition: none;
   }
 }
+
+/* Retro arcade theme */
+:root {
+  --page-background: linear-gradient(145deg, #f8f0da 0%, #efe8f8 58%, #e4f4ee 100%);
+  --ink: #251a38;
+  --muted: #685c7a;
+  --surface: #fffaf0;
+  --surface-alt: #f0e9fa;
+  --line: #b7a5c9;
+  --field-bg: #fffdf7;
+  --field-border: #8c78a7;
+  --placeholder: #706481;
+  --blue: #7141c8;
+  --blue-hover: #5e32ae;
+  --cyan: #087c7d;
+  --black-accent: #24172f;
+  --black-accent-hover: #432956;
+  --shadow: 3px 3px 0 rgba(53, 29, 75, 0.14);
+  --shadow-hover: 4px 4px 0 rgba(53, 29, 75, 0.2);
+  --arcade-pink: #c52e8c;
+  --arcade-lime: #71851a;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page-background: radial-gradient(ellipse at 82% 0%, #211538 0%, transparent 34%),
+    linear-gradient(145deg, #0b0b17 0%, #111126 58%, #0c2024 100%);
+  --ink: #f2efff;
+  --muted: #b8b2cf;
+  --surface: #151526;
+  --surface-alt: #201b35;
+  --line: #49365f;
+  --field-bg: #0e1020;
+  --field-border: #6a5087;
+  --placeholder: #b4a9ca;
+  --blue: #8558ec;
+  --blue-hover: #a17bff;
+  --cyan: #55f2e6;
+  --black-accent: #090a15;
+  --black-accent-hover: #302047;
+  --shadow: 3px 3px 0 rgba(0, 0, 0, 0.36);
+  --shadow-hover: 4px 4px 0 rgba(0, 0, 0, 0.46);
+  --arcade-pink: #ff55c8;
+  --arcade-lime: #d7ff68;
+}
+
+body {
+  background-image:
+    linear-gradient(rgba(58, 38, 84, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(58, 38, 84, 0.055) 1px, transparent 1px),
+    var(--page-background);
+  background-size: 28px 28px, 28px 28px, auto;
+  background-attachment: fixed;
+}
+
+:root[data-theme="dark"] body {
+  background-image:
+    linear-gradient(rgba(85, 242, 230, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(85, 242, 230, 0.055) 1px, transparent 1px),
+    var(--page-background);
+}
+
+.container header::before {
+  width: 82px;
+  height: 8px;
+  border-radius: 1px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--cyan) 0 18px,
+    transparent 18px 22px,
+    var(--arcade-pink) 22px 40px,
+    transparent 40px 44px,
+    var(--arcade-lime) 44px 62px,
+    transparent 62px 66px
+  );
+  box-shadow: 0 0 14px rgba(85, 242, 230, 0.3);
+}
+
+.container header h1,
+.container h2,
+.stat-label,
+.insight-grid span,
+.form-field > span,
+.collection-actions button,
+.game-actions button {
+  font-family: "Courier New", Courier, monospace;
+}
+
+.container header h1 {
+  color: var(--ink);
+  font-weight: 900;
+  letter-spacing: 0.015em;
+  text-shadow: 2px 2px 0 rgba(197, 46, 140, 0.34);
+}
+
+:root[data-theme="dark"] .container header h1 {
+  text-shadow: 2px 2px 0 rgba(255, 85, 200, 0.54), 0 0 20px rgba(85, 242, 230, 0.12);
+}
+
+.container .statistics-section > h2 {
+  color: var(--cyan);
+}
+
+.stat-total { --stat-accent: var(--arcade-pink); }
+.stat-playing { --stat-accent: var(--cyan); }
+.stat-completed { --stat-accent: var(--arcade-lime); }
+.stat-not-started { --stat-accent: var(--blue); }
+
+.stat-card,
+.insight-grid article {
+  border-radius: 5px;
+  box-shadow: var(--shadow);
+}
+
+.stat-card {
+  background: linear-gradient(145deg, var(--surface), var(--surface-alt));
+}
+
+.stat-value {
+  font-family: "Courier New", Courier, monospace;
+  font-weight: 800;
+}
+
+.game-form-section,
+.form-toggle,
+.game-card,
+.edit-game-dialog {
+  border-radius: 5px;
+}
+
+.game-form-section,
+.game-card {
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+}
+
+.form-toggle {
+  border-color: var(--line);
+  background: linear-gradient(100deg, var(--surface-alt), var(--surface));
+}
+
+.form-toggle:hover {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 1px var(--cyan), var(--shadow);
+}
+
+.game-card {
+  overflow: hidden;
+}
+
+.game-card:hover {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 1px var(--cyan), 0 0 22px rgba(85, 242, 230, 0.16);
+}
+
+.game-card h3 {
+  color: var(--cyan);
+  font-family: "Courier New", Courier, monospace;
+  font-weight: 700;
+}
+
+.status-badge {
+  border-radius: 3px;
+  font-family: "Courier New", Courier, monospace;
+  letter-spacing: 0.035em;
+}
+
+.status-badge.playing {
+  border-color: var(--cyan);
+  background: rgba(85, 242, 230, 0.14);
+  color: var(--cyan);
+}
+
+.status-badge.completed {
+  border-color: var(--arcade-lime);
+  background: rgba(215, 255, 104, 0.13);
+  color: var(--arcade-lime);
+}
+
+.status-badge.wishlist {
+  border-color: var(--arcade-pink);
+  background: rgba(255, 85, 200, 0.12);
+  color: var(--arcade-pink);
+}
+
+.toolbar input,
+.toolbar select,
+.game-form input,
+.game-form select,
+.game-form textarea {
+  border-radius: 4px;
+}
+
+.toolbar input:focus,
+.toolbar select:focus,
+.game-form input:focus,
+.game-form select:focus,
+.game-form textarea:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px rgba(85, 242, 230, 0.2);
+}
+
+.theme-toggle,
+.collection-actions button,
+.form-buttons button,
+.game-actions button,
+.carousel-arrows button,
+.dialog-close {
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 rgba(10, 8, 24, 0.24);
+  font-weight: 750;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.collection-actions button,
+.theme-toggle,
+.carousel-arrows button,
+.dialog-close {
+  border-color: var(--line);
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+
+.collection-actions button:hover,
+.theme-toggle:hover,
+.carousel-arrows button:hover,
+.dialog-close:hover {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 1px var(--cyan), 2px 2px 0 rgba(10, 8, 24, 0.24);
+  color: var(--cyan);
+}
+
+.form-buttons button,
+.game-actions .edit-button {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #fff;
+}
+
+.form-buttons button:hover,
+.game-actions .edit-button:hover {
+  border-color: var(--cyan);
+  background: var(--blue-hover);
+  box-shadow: 0 0 0 1px var(--cyan), 2px 2px 0 rgba(10, 8, 24, 0.24);
+}
+
+.game-actions .delete-button:hover {
+  border-color: var(--arcade-pink);
+  background: rgba(255, 85, 200, 0.12);
+  color: var(--arcade-pink);
+}
+
+.collection-actions button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.edit-game-dialog {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 1px rgba(85, 242, 230, 0.3), 0 24px 80px rgba(0, 0, 0, 0.5);
+}
+
+.edit-dialog-header {
+  border-bottom-color: var(--line);
+}
+
+.toast {
+  border: 1px solid var(--cyan);
+  border-radius: 4px;
+  box-shadow: 0 0 18px rgba(85, 242, 230, 0.2);
+  font-family: "Courier New", Courier, monospace;
+}
+
+.game-carousel {
+  scrollbar-color: var(--cyan) var(--surface-alt);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-card,
+  .theme-toggle,
+  .collection-actions button,
+  .form-buttons button {
+    transition: none;
+  }
+}
+
+.arcade-progress-section {
+  position: relative;
+  margin: 24px 0;
+  padding: clamp(18px, 3vw, 30px);
+  overflow: hidden;
+  border: 2px solid var(--cyan);
+  border-radius: 6px;
+  background:
+    linear-gradient(135deg, rgba(85, 242, 230, 0.06), transparent 46%),
+    var(--surface);
+  box-shadow: 0 0 0 1px rgba(85, 242, 230, 0.16), var(--shadow);
+}
+
+.arcade-progress-heading,
+.arcade-level-label,
+.arcade-achievements-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.arcade-progress-heading {
+  margin-bottom: 20px;
+}
+
+.arcade-eyebrow,
+.arcade-xp-total,
+.arcade-level-emblem span,
+.arcade-level-label,
+.arcade-level-details > small,
+.arcade-goal-card > span,
+.arcade-achievements-heading > span,
+.arcade-achievement small,
+.arcade-xp-rules {
+  font-family: "Courier New", Courier, monospace;
+  font-weight: 800;
+  letter-spacing: 0.045em;
+}
+
+.arcade-eyebrow {
+  color: var(--arcade-pink);
+  font-size: 0.73rem;
+}
+
+.arcade-progress-heading h2 {
+  margin: 5px 0 0;
+  color: var(--cyan);
+}
+
+.arcade-xp-total {
+  padding: 9px 13px;
+  border: 1px solid var(--arcade-lime);
+  border-radius: 4px;
+  background: rgba(215, 255, 104, 0.09);
+  color: var(--arcade-lime);
+  font-size: 1.1rem;
+  white-space: nowrap;
+}
+
+.arcade-hud-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.85fr) minmax(0, 1.5fr);
+  gap: 14px;
+}
+
+.arcade-level-panel,
+.arcade-goal-card {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-alt);
+}
+
+.arcade-level-panel {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+}
+
+.arcade-level-emblem {
+  display: flex;
+  flex: 0 0 76px;
+  width: 76px;
+  height: 82px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--arcade-pink);
+  border-radius: 5px;
+  background: rgba(255, 85, 200, 0.08);
+  color: var(--arcade-pink);
+  transform: skew(-4deg);
+}
+
+.arcade-level-emblem span {
+  font-size: 0.65rem;
+}
+
+.arcade-level-emblem strong {
+  font-family: "Courier New", Courier, monospace;
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.arcade-level-details {
+  min-width: 0;
+  flex: 1;
+}
+
+.arcade-level-label {
+  margin-bottom: 9px;
+  color: var(--ink);
+  font-size: 0.8rem;
+}
+
+.arcade-level-label span {
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.arcade-xp-track,
+.arcade-goal-track {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--field-bg);
+}
+
+.arcade-xp-track {
+  height: 14px;
+  border-radius: 2px;
+}
+
+.arcade-xp-track span,
+.arcade-goal-track span {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--cyan) 0 12px, transparent 12px 15px);
+  transition: width 0.3s ease;
+}
+
+.arcade-level-details > small {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 0.65rem;
+}
+
+.arcade-goals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.arcade-goal-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  padding: 15px;
+}
+
+.arcade-goal-card > span {
+  color: var(--arcade-pink);
+  font-size: 0.66rem;
+}
+
+.arcade-goal-card > strong {
+  margin: 9px 0;
+  color: var(--ink);
+  font-family: "Courier New", Courier, monospace;
+  font-size: clamp(0.82rem, 1.5vw, 1rem);
+}
+
+.arcade-goal-track {
+  height: 9px;
+  border-radius: 2px;
+}
+
+.arcade-goal-track span {
+  background: repeating-linear-gradient(90deg, var(--arcade-pink) 0 10px, transparent 10px 13px);
+}
+
+.arcade-achievements {
+  margin-top: 23px;
+}
+
+.arcade-achievements-heading {
+  margin-bottom: 11px;
+}
+
+.arcade-achievements-heading h3 {
+  margin: 0;
+  color: var(--cyan);
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.96rem;
+  text-transform: uppercase;
+}
+
+.arcade-achievements-heading > span {
+  color: var(--muted);
+  font-size: 0.68rem;
+  text-align: right;
+}
+
+.arcade-achievement-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.arcade-achievement {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 11px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface-alt);
+}
+
+.arcade-achievement.is-unlocked {
+  border-color: var(--arcade-lime);
+  box-shadow: inset 3px 0 var(--arcade-lime);
+}
+
+.arcade-achievement.is-locked {
+  opacity: 0.72;
+}
+
+.arcade-achievement-mark {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.7rem;
+  font-weight: 900;
+}
+
+.arcade-achievement.is-unlocked .arcade-achievement-mark {
+  border-color: var(--arcade-lime);
+  color: var(--arcade-lime);
+}
+
+.arcade-achievement > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.arcade-achievement strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.83rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arcade-achievement > div > span {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.arcade-achievement small {
+  color: var(--arcade-lime);
+  font-size: 0.6rem;
+}
+
+.arcade-achievement.is-locked small {
+  color: var(--muted);
+}
+
+.arcade-xp-rules {
+  margin: 15px 0 0;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+@media (max-width: 760px) {
+  .arcade-hud-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .arcade-achievement-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .arcade-progress-heading,
+  .arcade-achievements-heading {
+    align-items: flex-start;
+  }
+
+  .arcade-xp-total {
+    padding: 7px 9px;
+    font-size: 0.9rem;
+  }
+
+  .arcade-level-panel {
+    padding: 13px;
+  }
+
+  .arcade-level-emblem {
+    flex-basis: 60px;
+    width: 60px;
+    height: 70px;
+  }
+
+  .arcade-goals,
+  .arcade-achievement-grid {
+    grid-template-columns: 1fr;
+  }
+}

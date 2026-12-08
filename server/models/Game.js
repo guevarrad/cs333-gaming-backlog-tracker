@@ -23,6 +23,10 @@ const gameSchema = new mongoose.Schema({
     default: "Not Started"
   },
   coverUrl: { type: String, default: "" },
+  xpTrackingInitialized: { type: Boolean, default: false },
+  xpHoursCredited: { type: Number, min: 0, default: 0 },
+  xpCompletionAwarded: { type: Boolean, default: false },
+  xpAwarded: { type: Number, min: 0, default: 0 },
   createdAt: { type: Date, default: Date.now }
 });
 
