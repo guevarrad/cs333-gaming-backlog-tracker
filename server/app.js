@@ -284,6 +284,38 @@ app.get("/api/games", authRequired, async (req, res) => {
   }
 });
 
+app.post("/api/games/covers/fill-missing", authRequired, async (req, res) => {
+  try {
+    const games = await Game.find({
+      owner: req.user._id,
+      $or: [{ coverUrl: "" }, { coverUrl: null }, { coverUrl: { $exists: false } }]
+    });
+    let updated = 0;
+    let nextIndex = 0;
+    const worker = async () => {
+      while (nextIndex < games.length) {
+        const game = games[nextIndex];
+        nextIndex += 1;
+        const coverUrl = await findGameCover(game.title);
+        if (!coverUrl) continue;
+        game.coverUrl = coverUrl;
+        await game.save();
+        updated += 1;
+      }
+    };
+    const workerCount = Math.min(3, games.length);
+    const results = await Promise.allSettled(
+      Array.from({ length: workerCount }, () => worker())
+    );
+    const failedWorker = results.find((result) => result.status === "rejected");
+    if (failedWorker) throw failedWorker.reason;
+    res.json({ checked: games.length, updated });
+  } catch (error) {
+    console.error("Failed to fill missing game covers:", error);
+    res.status(500).json({ error: "Failed to fill missing game covers" });
+  }
+});
+
 app.post("/api/games", authRequired, async (req, res) => {
   try {
     const game = new Game({ ...cleanGameBody(req.body), owner: req.user._id });

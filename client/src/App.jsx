@@ -26,6 +26,7 @@ function App() {
   const [editingId, setEditingId] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [findingCovers, setFindingCovers] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [search, setSearch] = useState("");
@@ -332,6 +333,27 @@ function App() {
     finally { event.target.value = ""; }
   }
 
+  async function fillMissingCovers() {
+    setFindingCovers(true);
+    setError("");
+    try {
+      const response = await fetch("/api/games/covers/fill-missing", { method: "POST" });
+      const result = await readResponse(response);
+      if (result.updated > 0) {
+        showToast(`Found covers for ${result.updated} of ${result.checked} games`);
+      } else if (result.checked > 0) {
+        showToast(`No covers found for ${result.checked} games`);
+      } else {
+        showToast("All games already have covers");
+      }
+      refreshGames();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setFindingCovers(false);
+    }
+  }
+
   function downloadExport(format) {
     window.location.href = `/api/games/export.${format}`;
   }
@@ -503,6 +525,9 @@ function App() {
           <button type="button" onClick={() => downloadExport("csv")}>Export CSV</button>
           <button type="button" onClick={() => downloadExport("json")}>Export JSON</button>
           <button type="button" onClick={() => importInput.current?.click()}>Import</button>
+          <button type="button" onClick={fillMissingCovers} disabled={findingCovers}>
+            {findingCovers ? "Finding covers..." : "Find Missing Covers"}
+          </button>
           <input ref={importInput} type="file" accept=".csv,.json" hidden onChange={importCollection} />
           <button type="button" onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/shared/${user.publicId}`)}>Copy Share Link</button>
         </div>

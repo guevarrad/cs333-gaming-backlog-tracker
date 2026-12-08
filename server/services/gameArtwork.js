@@ -1,12 +1,16 @@
-// Looks up portrait game artwork with SteamGridDB.
+// Looks up game artwork with SteamGridDB, falling back to an exact RAWG match.
 // The API key stays on the backend, never in the React client.
+const { searchGameMetadata } = require("./gameMetadata");
 const STEAMGRIDDB_BASE = "https://www.steamgriddb.com/api/v2";
 
 function normalizeTitle(title) {
   return String(title || "")
+    .replace(/[™®©]/g, "")
     .normalize("NFKD")
     .toLowerCase()
     .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s*\((?:classic|test server)\)\s*$/i, "")
+    .replace(/\s+(?:reloaded edition|test server|1896)$/i, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
@@ -22,7 +26,7 @@ async function requestSteamGridDB(endpoint, apiKey, signal) {
   return response.json();
 }
 
-async function findGameCover(title) {
+async function findSteamGridDBCover(title) {
   const key = process.env.STEAMGRIDDB_API_KEY;
   if (!key || typeof title !== "string" || !title.trim()) return "";
 
@@ -54,10 +58,22 @@ async function findGameCover(title) {
     );
     return cover?.url || "";
   } catch (error) {
-    // The app must still save the game if the artwork provider is unavailable.
     console.warn(`Artwork lookup failed for "${title}": ${error.message}`);
     return "";
   }
+}
+
+async function findGameCover(title) {
+  if (typeof title !== "string" || !title.trim()) return "";
+
+  const steamGridDbCover = await findSteamGridDBCover(title);
+  if (steamGridDbCover) return steamGridDbCover;
+
+  const wantedTitle = normalizeTitle(title);
+  const candidates = await searchGameMetadata(title);
+  return candidates.find((candidate) =>
+    normalizeTitle(candidate.title) === wantedTitle && candidate.coverUrl
+  )?.coverUrl || "";
 }
 
 module.exports = { findGameCover };
